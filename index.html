@@ -57,6 +57,8 @@ main{padding:12px calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-ins
 .spr{width:100%;height:100%;background-size:1000% 600%;background-repeat:no-repeat}
 .add{margin-top:auto;border:0;background:var(--green);color:#fff;font:inherit;font-weight:700;font-size:14px;border-radius:10px;padding:9px;cursor:pointer}
 .tagold{position:absolute;top:8px;left:8px;background:#6b7280;color:#fff;font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px}
+.tagnew{position:absolute;top:8px;right:8px;background:var(--red);color:#fff;font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.newbar{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:10px 12px;margin:10px 0 0;font-weight:600;font-size:15px}
 .empty{text-align:center;color:var(--mut);padding:40px 10px;font-size:15px}
 .more{display:block;margin:12px auto;border:1px solid var(--line);background:#fff;padding:10px 16px;border-radius:10px;font:inherit;font-size:14px;cursor:pointer;color:var(--blue);font-weight:600}
 mark{background:#fff1a8;color:inherit;border-radius:2px}
@@ -192,6 +194,7 @@ const BASE='';
 const LINK=null;
 const VALID_DAYS=14;
 const $=s=>document.querySelector(s);
+let NEWS=new Set();
 let F=[],P=[],menu='off',grp='',cat='',q='',limit=60,FM=[],vpage=1,curFl=null,curProd=null,addCtx=null;
 const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -223,6 +226,10 @@ Promise.all([fetch(BASE+'data.json').then(r=>r.json()),fetch('flyers.json?v='+Da
   if(LINK){const c=LINK.catalog||'all';if(c==='none')P=[];else if(c==='food'||c==='nofood')P=P.filter(p=>p.menu===c);else if(c==='custom'){const cs=new Set(LINK.cats||[]);P=P.filter(p=>cs.has(p.cat));}}
   if(!P.length){const k=MENUS.findIndex(m=>m[0]==='cat');if(k>=0)MENUS.splice(k,1);if(menu==='cat')menu='off';}
   F=fl.sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);F.forEach(f=>f.nw=f.w.map(w=>norm(w[0])));
+  // Volantini nuovi dall'ultima visita (ogni link ricorda i suoi)
+  const SEENK='seen_fl_'+location.pathname,seenPrev=store.get(SEENK);
+  if(Array.isArray(seenPrev))NEWS=new Set(F.filter(f=>!seenPrev.includes(f.id)&&!oldFl(f)).map(f=>f.id));
+  store.set(SEENK,F.map(f=>f.id));
   const h=location.hash.slice(1);
   if(h==='catalogo'&&P.length)menu='cat';else if(h==='passati')menu='old';
   saveCart();buildChips();render();
@@ -268,8 +275,9 @@ function cropStyle(f,b){return `background-image:url(${BASE+f.img});background-s
 function spr(i){const k=Math.floor(i/60),j=i%60;return `background-image:url(${BASE}sprite${k}.jpg);background-position:${(j%10)*100/9}% ${Math.floor(j/10)*100/5}%`;}
 
 /* ---------- render ---------- */
-function flThumb(f){return `<button class="card" data-fl="${f.id}"><div class="flthumb"><img loading="lazy" src="${BASE+f.img}" alt=""></div>${oldFl(f)?'<span class="tagold">SCADUTO</span>':''}<div class="bd"><div class="fdate">Volantino del <b>${fmtD(f.date)}</b></div><div class="pk">${flStatus(f)}</div></div></button>`;}
-function hitCard(m,k){const f=m.f,b=cropBox(f,m.a.x,m.a.y);return `<button class="card" data-fm="${k}"><div class="crop" style="${cropStyle(f,b)}"></div>${oldFl(f)?'<span class="tagold">SCADUTO</span>':''}<div class="bd"><div class="fdate">Volantino del <b>${fmtD(f.date)}</b></div><div class="pk">${flStatus(f)}</div></div></button>`;}
+function newTag(f){return NEWS.has(f.id)?'<span class="tagnew">🆕 NUOVO</span>':'';}
+function flThumb(f){return `<button class="card" data-fl="${f.id}"><div class="flthumb"><img loading="lazy" src="${BASE+f.img}" alt=""></div>${oldFl(f)?'<span class="tagold">SCADUTO</span>':''}${newTag(f)}<div class="bd"><div class="fdate">Volantino del <b>${fmtD(f.date)}</b></div><div class="pk">${flStatus(f)}</div></div></button>`;}
+function hitCard(m,k){const f=m.f,b=cropBox(f,m.a.x,m.a.y);return `<button class="card" data-fm="${k}"><div class="crop" style="${cropStyle(f,b)}"></div>${oldFl(f)?'<span class="tagold">SCADUTO</span>':''}${newTag(f)}<div class="bd"><div class="fdate">Volantino del <b>${fmtD(f.date)}</b></div><div class="pk">${flStatus(f)}</div></div></button>`;}
 function prodCard(p){return `<div class="card" data-p="${p.id}"><div class="ph"><div class="spr" style="${spr(p.id)}"></div></div><div class="bd"><div class="ct">${esc(cap(p.cat))}</div><div class="nm">${esc(p.n)}</div>${p.s?`<div class="sz">${esc(p.s)}</div>`:''}${p.k?`<div class="pk">${esc(p.k)}</div>`:''}<div class="pk">Cod. ${esc(p.c.join(' · '))}</div><button class="add" data-add="${p.id}">+ Aggiungi</button></div></div>`;}
 
 function render(){
@@ -283,7 +291,10 @@ function render(){
   if(menu==='off'||menu==='old'){
     const list=menu==='off'?cur:past,mm=menu==='off'?FMo:FMp;
     if(menu==='old') html+=`<div class="sec"><h2>🗂 Volantini passati</h2><small>${ts.length?mm.length+' risultati':list.length}</small></div><div class="warn">Questi volantini sono scaduti: puoi ordinare, ma Carmelo ti confermerà il prezzo attuale.</div>`;
-    else html+=`<div class="sec"><h2>🔥 Offerte in corso</h2><small>${ts.length?mm.length+' risultati':list.length}</small></div>`;
+    else {
+      if(!ts.length&&NEWS.size) html+=`<div class="newbar">🆕 ${NEWS.size===1?'1 volantino nuovo':NEWS.size+' volantini nuovi'} dalla tua ultima visita</div>`;
+      html+=`<div class="sec"><h2>🔥 Offerte in corso</h2><small>${ts.length?mm.length+' risultati':list.length}</small></div>`;
+    }
     if(!ts.length){ if(list.length) html+=`<div class="grid">${list.map(flThumb).join('')}</div>`; else empty=true; }
     else if(mm.length){ html+=`<div class="note">Tocca per aprire il volantino, poi tocca il prodotto.</div><div class="grid">${mm.slice(0,limit).map(x=>hitCard(x,FM.indexOf(x))).join('')}</div>`; if(mm.length>limit) html+=`<button class="more" data-more>Mostra altri</button>`; }
     else empty=true;
