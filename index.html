@@ -195,7 +195,7 @@ const LINK=null;
 const VALID_DAYS=14;
 const $=s=>document.querySelector(s);
 let NEWS=new Set();
-let F=[],P=[],menu='off',grp='',cat='',q='',limit=60,FM=[],vpage=1,curFl=null,curProd=null,addCtx=null;
+let F=[],P=[],CPG=[],menu='off',grp='',cat='',q='',limit=60,FM=[],vpage=1,curFl=null,curProd=null,addCtx=null;
 const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cap=s=>s?s.charAt(0)+s.slice(1).toLowerCase():'';
@@ -208,7 +208,9 @@ const TODAY=new Date().toISOString().slice(0,10);
 const addDays=(d,n)=>{const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return t.toISOString().slice(0,10);};
 const expOf=f=>f.exp||f.until||addDays(f.date,VALID_DAYS);
 const oldFl=f=>f.keep?false:(f.gone?true:expOf(f)<TODAY);
-function flStatus(f){if(oldFl(f))return 'Volantino scaduto · prezzi da confermare';return (f.exp&&!f.keep)?'Valido fino al '+fmtD(f.exp):'Offerta in corso';}
+const srcOf=f=>f.cat?'Catalogo pag. '+f.pg:'Volantino del '+fmtD(f.date);
+function flLabel(f){return f.cat?`Catalogo · pag. <b>${f.pg}</b>`:`Volantino del <b>${fmtD(f.date)}</b>`;}
+function flStatus(f){if(f.cat)return 'Prezzi da confermare';if(oldFl(f))return 'Volantino scaduto · prezzi da confermare';return (f.exp&&!f.keep)?'Valido fino al '+fmtD(f.exp):'Offerta in corso';}
 let tt;function toast(s){const e=$('#toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200);}
 
 /* ---------- carrello ---------- */
@@ -222,16 +224,18 @@ function addItem(it){
 
 /* ---------- dati ---------- */
 Promise.all([fetch(BASE+'data.json').then(r=>r.json()),fetch('flyers.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.json())]).then(([d,fl])=>{
-  P=d.prods;P.forEach(p=>{p.menu=p.pg>=26?'nofood':'food';p.h=norm([p.n,p.s,p.k,p.cat,p.c.join(' ')].join(' '));});
+  P=d.prods;P.forEach(p=>{p.menu=p.menu||(p.pg>=26?'nofood':'food');p.h=norm([p.n,p.s,p.k,p.cat,p.c.join(' ')].join(' '));});
   if(LINK){const c=LINK.catalog||'all';if(c==='none')P=[];else if(c==='food'||c==='nofood')P=P.filter(p=>p.menu===c);else if(c==='custom'){const cs=new Set(LINK.cats||[]);P=P.filter(p=>cs.has(p.cat));}}
-  if(!P.length){const k=MENUS.findIndex(m=>m[0]==='cat');if(k>=0)MENUS.splice(k,1);if(menu==='cat')menu='off';}
   F=fl.sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);F.forEach(f=>f.nw=f.w.map(w=>norm(w[0])));
+  // Pagine del catalogo (PDF letto dall'app): vanno nel menu Catalogo, non tra le offerte
+  CPG=F.filter(f=>f.cat).sort((a,b)=>a.pg-b.pg);
+  if(!P.length&&!CPG.length){const k=MENUS.findIndex(m=>m[0]==='cat');if(k>=0)MENUS.splice(k,1);if(menu==='cat')menu='off';}
   // Volantini nuovi dall'ultima visita (ogni link ricorda i suoi)
   const SEENK='seen_fl_'+location.pathname,seenPrev=store.get(SEENK);
-  if(Array.isArray(seenPrev))NEWS=new Set(F.filter(f=>!seenPrev.includes(f.id)&&!oldFl(f)).map(f=>f.id));
+  if(Array.isArray(seenPrev))NEWS=new Set(F.filter(f=>!f.cat&&!seenPrev.includes(f.id)&&!oldFl(f)).map(f=>f.id));
   store.set(SEENK,F.map(f=>f.id));
   const h=location.hash.slice(1);
-  if(h==='catalogo'&&P.length)menu='cat';else if(h==='passati')menu='old';
+  if(h==='catalogo'&&(P.length||CPG.length))menu='cat';else if(h==='passati')menu='old';
   saveCart();buildChips();render();
   if(h.startsWith('ord-'))openOrderView(decodeOrder(h));
   const mf=h.match(/^fl-(\d+)$/);if(mf){const f=F.find(x=>x.id===+mf[1]);if(f)openFlyer(f,null);}
@@ -246,11 +250,11 @@ function buildMenu(c){
 }
 function buildChips(){
   const el=$('#chips');
-  if(menu!=='cat'){el.innerHTML='';el.style.display='none';return;}
+  if(menu!=='cat'||!P.length){el.innerHTML='';el.style.display='none';return;}
   el.style.display='flex';
   const cats=[...new Set(P.filter(p=>!grp||p.menu===grp).map(p=>p.cat))];
   const mk=(v,l,on,a)=>`<button class="chip ${on?'on':''}" ${a}="${esc(v)}">${esc(l)}</button>`;
-  el.innerHTML=mk('','Tutto',!grp&&!cat,'data-g')+mk('food','🍝 Food',grp==='food'&&!cat,'data-g')+mk('nofood','🧽 No Food',grp==='nofood'&&!cat,'data-g')+cats.map(c=>mk(c,cap(c),cat===c,'data-c')).join('');
+  el.innerHTML=mk('','Tutto',!grp&&!cat,'data-g')+mk('food','🍝 Food',grp==='food'&&!cat,'data-g')+mk('nofood','🧽 No Food',grp==='nofood'&&!cat,'data-g')+(CPG.length?mk('pdf','📄 Sfoglia pagine',grp==='pdf','data-g'):'')+(grp==='pdf'?'':cats.map(c=>mk(c,cap(c),cat===c,'data-c')).join(''));
   el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{grp=b.dataset.g;cat='';limit=60;buildChips();render();});
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cat=b.dataset.c;limit=60;buildChips();render();});
 }
@@ -276,17 +280,18 @@ function spr(i){const k=Math.floor(i/60),j=i%60;return `background-image:url(${B
 
 /* ---------- render ---------- */
 function newTag(f){return NEWS.has(f.id)?'<span class="tagnew">🆕 NUOVO</span>':'';}
-function flThumb(f){return `<button class="card" data-fl="${f.id}"><div class="flthumb"><img loading="lazy" src="${BASE+f.img}" alt=""></div>${oldFl(f)?'<span class="tagold">SCADUTO</span>':''}${newTag(f)}<div class="bd"><div class="fdate">Volantino del <b>${fmtD(f.date)}</b></div><div class="pk">${flStatus(f)}</div></div></button>`;}
-function hitCard(m,k){const f=m.f,b=cropBox(f,m.a.x,m.a.y);return `<button class="card" data-fm="${k}"><div class="crop" style="${cropStyle(f,b)}"></div>${oldFl(f)?'<span class="tagold">SCADUTO</span>':''}${newTag(f)}<div class="bd"><div class="fdate">Volantino del <b>${fmtD(f.date)}</b></div><div class="pk">${flStatus(f)}</div></div></button>`;}
+function flThumb(f){return `<button class="card" data-fl="${f.id}"><div class="flthumb"><img loading="lazy" src="${BASE+f.img}" alt=""></div>${oldFl(f)?'<span class="tagold">SCADUTO</span>':''}${newTag(f)}<div class="bd"><div class="fdate">${flLabel(f)}</div><div class="pk">${flStatus(f)}</div></div></button>`;}
+function hitCard(m,k){const f=m.f,b=cropBox(f,m.a.x,m.a.y);return `<button class="card" data-fm="${k}"><div class="crop" style="${cropStyle(f,b)}"></div>${oldFl(f)?'<span class="tagold">SCADUTO</span>':''}${newTag(f)}<div class="bd"><div class="fdate">${flLabel(f)}</div><div class="pk">${flStatus(f)}</div></div></button>`;}
 function prodCard(p){return `<div class="card" data-p="${p.id}"><div class="ph"><div class="spr" style="${spr(p.id)}"></div></div><div class="bd"><div class="ct">${esc(cap(p.cat))}</div><div class="nm">${esc(p.n)}</div>${p.s?`<div class="sz">${esc(p.s)}</div>`:''}${p.k?`<div class="pk">${esc(p.k)}</div>`:''}<div class="pk">Cod. ${esc(p.c.join(' · '))}</div><button class="add" data-add="${p.id}">+ Aggiungi</button></div></div>`;}
 
 function render(){
   const ts=toks(q),m=$('#main');let html='';
-  const cur=F.filter(f=>!oldFl(f)),past=F.filter(oldFl);
-  const FMo=flMatches(ts,cur),FMp=flMatches(ts,past);FM=FMo.concat(FMp);
+  const cur=F.filter(f=>!f.cat&&!oldFl(f)),past=F.filter(f=>!f.cat&&oldFl(f));
+  const FMo=flMatches(ts,cur),FMp=flMatches(ts,past),FMc=flMatches(ts,CPG);FM=FMo.concat(FMp,FMc);
   const pc=P.filter(p=>!ts.length||match(p.h,ts));
-  buildMenu(ts.length?{off:FMo.length,cat:pc.length,old:FMp.length}:{off:cur.length,old:past.length});
-  if(!ts.length&&menu==='off') html+=`<div class="intro">👋 Scegli i prodotti dai <b>volantini Gromas</b> o dal <b>catalogo</b>, metti le quantità e invia l'ordine al tuo <b>Agente di Vendita</b> su WhatsApp o per email. <br>Apri un volantino e <b>tocca il prodotto</b> che ti interessa.</div>`;
+  const catCount=ts.length?(P.length?pc.length:0)+FMc.length:(P.length?pc.length:CPG.length);
+  buildMenu(ts.length?{off:FMo.length,cat:catCount,old:FMp.length}:{off:cur.length,cat:P.length?null:CPG.length,old:past.length});
+  if(!ts.length&&menu==='off') html+=`<div class="intro">👋 Scegli i prodotti dai <b>volantini Gromas</b>${P.length||CPG.length?' o dal <b>catalogo</b>':''}, metti le quantità e invia l'ordine al tuo <b>Agente di Vendita</b> su WhatsApp o per email. <br>Apri un volantino e <b>tocca il prodotto</b> che ti interessa.</div>`;
   let empty=false;
   if(menu==='off'||menu==='old'){
     const list=menu==='off'?cur:past,mm=menu==='off'?FMo:FMp;
@@ -298,15 +303,26 @@ function render(){
     if(!ts.length){ if(list.length) html+=`<div class="grid">${list.map(flThumb).join('')}</div>`; else empty=true; }
     else if(mm.length){ html+=`<div class="note">Tocca per aprire il volantino, poi tocca il prodotto.</div><div class="grid">${mm.slice(0,limit).map(x=>hitCard(x,FM.indexOf(x))).join('')}</div>`; if(mm.length>limit) html+=`<button class="more" data-more>Mostra altri</button>`; }
     else empty=true;
+  } else if(!P.length||grp==='pdf'){
+    // Catalogo dal PDF: pagine sfogliabili e ricerca dentro le pagine
+    html+=`<div class="sec"><h2>📦 Catalogo</h2><small>${ts.length?FMc.length+' risultati':CPG.length+' pagine'}</small></div>`;
+    if(!ts.length){ if(CPG.length) html+=`<div class="note">Apri una pagina e <b>tocca il prodotto</b> che ti interessa. I prezzi te li conferma l'Agente di Vendita.</div><div class="grid">${CPG.slice(0,limit).map(flThumb).join('')}</div>`; else empty=true; if(CPG.length>limit) html+=`<button class="more" data-more>Mostra altre pagine</button>`; }
+    else if(FMc.length){ html+=`<div class="note">Tocca per aprire la pagina del catalogo, poi tocca il prodotto.</div><div class="grid">${FMc.slice(0,limit).map(x=>hitCard(x,FM.indexOf(x))).join('')}</div>`; if(FMc.length>limit) html+=`<button class="more" data-more>Mostra altri</button>`; }
+    else empty=true;
   } else {
     const list=pc.filter(p=>(!grp||p.menu===grp)&&(!cat||p.cat===cat));
     if(list.length){
       html+=`<div class="sec"><h2>${cat?esc(cap(cat)):grp==='food'?'Catalogo Food':grp==='nofood'?'Catalogo No Food':'Catalogo prodotti'}</h2><small>${list.length}</small></div><div class="note">Catalogo Gromas 2026 · i prezzi te li conferma l'Agente di Vendita.</div><div class="grid">${list.slice(0,limit).map(prodCard).join('')}</div>`;
       if(list.length>limit) html+=`<button class="more" data-more>Mostra altri ${Math.min(60,list.length-limit)}</button>`;
-    } else empty=true;
+    }
+    // Ricerca anche nelle pagine del catalogo PDF
+    if(ts.length&&FMc.length){
+      html+=`<div class="sec"><h2>📄 Nelle pagine del catalogo</h2><small>${FMc.length}</small></div><div class="grid">${FMc.slice(0,24).map(x=>hitCard(x,FM.indexOf(x))).join('')}</div>`;
+    }
+    if(!list.length&&!(ts.length&&FMc.length)) empty=true;
   }
   if(empty){
-    const cnt={off:FMo.length,cat:pc.length,old:FMp.length};
+    const cnt={off:FMo.length,cat:catCount,old:FMp.length};
     const others=ts.length?MENUS.filter(([k])=>k!==menu&&cnt[k]).map(([k,l])=>`<button class="more" data-m2="${k}">Trovati ${cnt[k]} in ${l}</button>`).join(''):'';
     html+=`<div class="empty">${ts.length?`Nessun risultato qui per “${esc(q)}”.`:'Nessun volantino qui al momento.'}</div>${others}`;
     if(ts.length) html+=`<button class="more" data-free>+ Ordina comunque “${esc(q)}”</button>`;
@@ -331,7 +347,8 @@ $('#vx').onclick=()=>{$('#vw').classList.remove('on');document.body.style.overfl
 function openFlyer(f,a){
   curFl=f;curProd=null;
   $('#vin').className='';$('#vfoot').style.display='none';$('#vhint').style.display='block';$('#dot').style.display='none';
-  $('#vt').textContent='Volantino del '+fmtD(f.date)+' · '+flStatus(f);
+  $('#vt').textContent=srcOf(f)+' · '+flStatus(f);
+  $('#vhint').textContent=f.cat?"👆 Tocca un prodotto sulla pagina per aggiungerlo all'ordine":"👆 Tocca un prodotto sul volantino per aggiungerlo all'ordine";
   const img=$('#vimg'),hl=$('#hl');
   MASK=null;
   img.onload=()=>{buildMask(img);const sc=$('#vsc');
@@ -374,7 +391,7 @@ function findCard(x,y){
   if(box.ch<0.04||box.cw>0.7&&box.ch>0.45)return null;
   return box;
 }
-const STOP=/^(gromas|iva|prezzi|prezzo|offerta|offerte|euro|al|kg|pz|lt|per|da|di|il|la|le|con|ordini|ordine|cartone|ct|cad|novita|sconto|scorte|esaurimento|gromas\.it|servizio|giornaliero|dal)$/i;
+const STOP=/^(gromas|iva|prezzi|prezzo|offerta|offerte|euro|al|kg|pz|lt|per|da|di|il|la|le|con|ordini|ordine|cartone|ct|cad|novita|sconto|scorte|esaurimento|servizio|giornaliero|dal)$/i;
 function guessName(f,x,y,card){
   const ws=f.w.map(w=>({t:w[0],cx:w[1]+w[3]/2,cy:w[2]+w[4]/2,x0:w[1],h:w[4]}))
     .filter(o=>card?(o.cx>card.l&&o.cx<card.l+card.cw&&o.cy>card.t&&o.cy<card.t+card.ch&&o.h<0.05):(o.h<0.032&&Math.abs(o.cx-x)<0.3&&o.cy-y>-0.14&&o.cy-y<0.16))
@@ -462,7 +479,7 @@ $('#vimg').addEventListener('click',e=>{
   const box=card||g.box||boxFromTitle(curFl,x,0.2,y,x);
   const hl=$('#hl');Object.assign(hl.style,{left:box.l*100+'%',top:box.t*100+'%',width:box.cw*100+'%',height:box.ch*100+'%',display:'block'});
   const variants=guessVariants(curFl,card,g.name);
-  openAdd({name:g.name,src:'Volantino del '+fmtD(curFl.date),fl:curFl.id,old:oldFl(curFl),price,x,y,box,variants,unit:'pz'});
+  openAdd({name:g.name,src:srcOf(curFl),fl:curFl.id,old:oldFl(curFl),price,x,y,box,variants,unit:'pz'});
 });
 function openProd(p){
   curFl=null;curProd=p;vpage=p.pg;$('#vin').className='wide';$('#vfoot').style.display='flex';$('#vhint').style.display='none';$('#dot').style.display='none';
@@ -544,8 +561,8 @@ function decodeOrder(h){
     else if((m=p.match(/^r([0-9a-f]*)$/)))o.ref=fromHex(m[1]);
     else if((m=p.match(/^o([0-9a-f]*)$/)))o.nt=fromHex(m[1]);
     else if((m=p.match(/^c(\d+)q(\d+)u(\d)$/))){const pr=P.find(z=>z.id===+m[1]);if(pr)o.items.push({pid:pr.id,name:pr.n+(pr.s?' '+pr.s:''),code:pr.c[0]||'',qty:+m[2],unit:UNITS[+m[3]]||'pz',src:'Catalogo'});}
-    else if((m=p.match(/^f(\d+)x(\d+)y(\d+)q(\d+)u(\d)n([0-9a-f]*)$/))){const f=F.find(z=>z.id===+m[1]);o.items.push({fl:+m[1],x:+m[2]/1000,y:+m[3]/1000,qty:+m[4],unit:UNITS[+m[5]]||'pz',name:fromHex(m[6]),src:f?'Volantino del '+fmtD(f.date):'Volantino'});}
-    else if((m=p.match(/^f(\d+)l(\d+)t(\d+)w(\d+)h(\d+)(?:x(\d+)y(\d+))?q(\d+)u(\d)n([0-9a-f]*)(?:v([0-9a-f]*))?$/))){const f=F.find(z=>z.id===+m[1]);o.items.push({fl:+m[1],box:{l:+m[2]/1000,t:+m[3]/1000,cw:+m[4]/1000,ch:(+m[5]/1000)||undefined},x:m[6]!=null?+m[6]/1000:null,y:m[7]!=null?+m[7]/1000:null,variant:m[11]?fromHex(m[11]):'',qty:+m[8],unit:UNITS[+m[9]]||'pz',name:fromHex(m[10]),src:f?'Volantino del '+fmtD(f.date):'Volantino'});}
+    else if((m=p.match(/^f(\d+)x(\d+)y(\d+)q(\d+)u(\d)n([0-9a-f]*)$/))){const f=F.find(z=>z.id===+m[1]);o.items.push({fl:+m[1],x:+m[2]/1000,y:+m[3]/1000,qty:+m[4],unit:UNITS[+m[5]]||'pz',name:fromHex(m[6]),src:f?srcOf(f):'Volantino'});}
+    else if((m=p.match(/^f(\d+)l(\d+)t(\d+)w(\d+)h(\d+)(?:x(\d+)y(\d+))?q(\d+)u(\d)n([0-9a-f]*)(?:v([0-9a-f]*))?$/))){const f=F.find(z=>z.id===+m[1]);o.items.push({fl:+m[1],box:{l:+m[2]/1000,t:+m[3]/1000,cw:+m[4]/1000,ch:(+m[5]/1000)||undefined},x:m[6]!=null?+m[6]/1000:null,y:m[7]!=null?+m[7]/1000:null,variant:m[11]?fromHex(m[11]):'',qty:+m[8],unit:UNITS[+m[9]]||'pz',name:fromHex(m[10]),src:f?srcOf(f):'Volantino'});}
     else if((m=p.match(/^tq(\d+)u(\d)n([0-9a-f]*)$/)))o.items.push({qty:+m[1],unit:UNITS[+m[2]]||'pz',name:fromHex(m[3]),src:'Richiesta libera'});
   });
   return o;
@@ -558,7 +575,7 @@ function openOrderView(o){
   $('#ovlines').innerHTML=o.items.map((c,i)=>`<div class="line">${thumb(c,84)}<div class="tx"><b>${i+1}) ${esc(c.name)}${c.variant?' – '+esc(c.variant):''}</b><span>${esc([c.code&&'Cod. '+c.code,c.src].filter(Boolean).join(' · '))}</span></div><div class="qbig">${c.qty}<small>${esc(c.unit)}</small></div></div>`).join('')||'<div class="empty">Ordine vuoto</div>';
   $('#ov').classList.add('on');
 }
-function gromasText(o){
+function supplierText(o){
   return `Ordine ${o.loc||''}\n`+o.items.map((c,i)=>`${i+1}) ${c.qty} ${c.unit} – ${c.name}${c.variant?` (variante: ${c.variant})`:''}${c.code?` (cod. ${c.code})`:''}${c.src&&c.src!=='Catalogo'?` [${c.src}]`:''}`).join('\n');
 }
 
@@ -596,7 +613,7 @@ $('#scp').onclick=()=>{try{navigator.clipboard.writeText(orderText()).then(()=>t
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h.startsWith('ord-')&&P.length){$('#sc').classList.remove('on');openOrderView(decodeOrder(h));}});
 $('#ovx').onclick=()=>$('#ov').classList.remove('on');
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')$('#ov').classList.remove('on');});
-$('#ovcp').onclick=()=>{if(!viewOrder)return;try{navigator.clipboard.writeText(gromasText(viewOrder)).then(()=>toast('Testo copiato'),()=>toast('Copia non riuscita'));}catch(e){toast('Copia non riuscita');}};
+$('#ovcp').onclick=()=>{if(!viewOrder)return;try{navigator.clipboard.writeText(supplierText(viewOrder)).then(()=>toast('Testo copiato'),()=>toast('Copia non riuscita'));}catch(e){toast('Copia non riuscita');}};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#ov').classList.remove('on');$('#sa').classList.remove('on');$('#sc').classList.remove('on');$('#vx').click();}});
 </script>
 </body>
