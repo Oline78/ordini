@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Ordini Carmelo">
+<meta name="apple-mobile-web-app-title" content="Ordini Agente">
 <meta name="theme-color" content="#0b2f6b">
 <meta name="robots" content="noindex, nofollow, noimageindex">
 <link rel="apple-touch-icon" href="../../icon.png">
-<title>Ordini – Carmelo, rivenditore Gromas</title>
+<title>Ordini – Agente di Vendita Gromas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -122,7 +122,7 @@ mark{background:#fff1a8;color:inherit;border-radius:2px}
 </head>
 <body>
 <header>
-  <div class="brand"><div><b>Ordini da Carmelo</b><small>Rivenditore Gromas · volantini e catalogo</small></div></div>
+  <div class="brand"><div><b>Ordini all'Agente di Vendita</b><small>Rivenditore Gromas · volantini e catalogo</small></div></div>
   <div class="sbox">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Cerca prodotto (es. mozzarella, panna)…">
@@ -175,7 +175,7 @@ mark{background:#fff1a8;color:inherit;border-radius:2px}
   </div>
   <button class="btn l" id="scx" style="margin-top:10px">Continua a scegliere</button>
   <button class="btn l" id="sclr" style="margin-top:8px;color:#b91c1c">Svuota ordine</button>
-  <div class="small">L'ordine arriva a <b>Carmelo</b> (rivenditore Gromas), non a Gromas.<br>WhatsApp: <b>333 406 8516</b> · Email: <b>carmelo.votta@icloud.com</b><br>Prezzi indicativi presi dai volantini, IVA esclusa: Carmelo ti conferma prezzi e disponibilità.</div>
+  <div class="small">L'ordine arriva al tuo <b>Agente di Vendita</b> (rivenditore Gromas), non a Gromas.<br>WhatsApp: <b>333 406 8516</b> · Email: <b>carmelo.votta@icloud.com</b><br>Prezzi indicativi presi dai volantini, IVA esclusa: l'Agente di Vendita ti conferma prezzi e disponibilità.</div>
 </div></div>
 
 <div class="sheet" id="ov"><div class="shb">
@@ -188,10 +188,10 @@ mark{background:#fff1a8;color:inherit;border-radius:2px}
 <div class="toast" id="toast"></div>
 
 <script>
-const WA='393334068516', MAIL='carmelo.votta@icloud.com', SELLER='Carmelo – rivenditore Gromas';
+const WA='393334068516', MAIL='carmelo.votta@icloud.com', SELLER='Agente di Vendita – rivenditore Gromas';
 // percorso dei file comuni (vuoto nella pagina generale, '../../' nei link dedicati) e impostazioni del link dedicato
 const BASE='../../';
-const LINK={"catalog":"none","name":"Kebap"};
+const LINK={"name":"Kebap","catalog":"none"};
 const VALID_DAYS=14;
 const $=s=>document.querySelector(s);
 let NEWS=new Set();
@@ -286,11 +286,11 @@ function render(){
   const FMo=flMatches(ts,cur),FMp=flMatches(ts,past);FM=FMo.concat(FMp);
   const pc=P.filter(p=>!ts.length||match(p.h,ts));
   buildMenu(ts.length?{off:FMo.length,cat:pc.length,old:FMp.length}:{off:cur.length,old:past.length});
-  if(!ts.length&&menu==='off') html+=`<div class="intro">👋 Scegli i prodotti dai <b>volantini Gromas</b> o dal <b>catalogo</b>, metti le quantità e invia l'ordine a <b>Carmelo</b> su WhatsApp o per email. <br>Apri un volantino e <b>tocca il prodotto</b> che ti interessa.</div>`;
+  if(!ts.length&&menu==='off') html+=`<div class="intro">👋 Scegli i prodotti dai <b>volantini Gromas</b> o dal <b>catalogo</b>, metti le quantità e invia l'ordine al tuo <b>Agente di Vendita</b> su WhatsApp o per email. <br>Apri un volantino e <b>tocca il prodotto</b> che ti interessa.</div>`;
   let empty=false;
   if(menu==='off'||menu==='old'){
     const list=menu==='off'?cur:past,mm=menu==='off'?FMo:FMp;
-    if(menu==='old') html+=`<div class="sec"><h2>🗂 Volantini passati</h2><small>${ts.length?mm.length+' risultati':list.length}</small></div><div class="warn">Questi volantini sono scaduti: puoi ordinare, ma Carmelo ti confermerà il prezzo attuale.</div>`;
+    if(menu==='old') html+=`<div class="sec"><h2>🗂 Volantini passati</h2><small>${ts.length?mm.length+' risultati':list.length}</small></div><div class="warn">Questi volantini sono scaduti: puoi ordinare, ma l'Agente di Vendita ti confermerà il prezzo attuale.</div>`;
     else {
       if(!ts.length&&NEWS.size) html+=`<div class="newbar">🆕 ${NEWS.size===1?'1 volantino nuovo':NEWS.size+' volantini nuovi'} dalla tua ultima visita</div>`;
       html+=`<div class="sec"><h2>🔥 Offerte in corso</h2><small>${ts.length?mm.length+' risultati':list.length}</small></div>`;
@@ -301,7 +301,7 @@ function render(){
   } else {
     const list=pc.filter(p=>(!grp||p.menu===grp)&&(!cat||p.cat===cat));
     if(list.length){
-      html+=`<div class="sec"><h2>${cat?esc(cap(cat)):grp==='food'?'Catalogo Food':grp==='nofood'?'Catalogo No Food':'Catalogo prodotti'}</h2><small>${list.length}</small></div><div class="note">Catalogo Gromas 2026 · i prezzi te li conferma Carmelo.</div><div class="grid">${list.slice(0,limit).map(prodCard).join('')}</div>`;
+      html+=`<div class="sec"><h2>${cat?esc(cap(cat)):grp==='food'?'Catalogo Food':grp==='nofood'?'Catalogo No Food':'Catalogo prodotti'}</h2><small>${list.length}</small></div><div class="note">Catalogo Gromas 2026 · i prezzi te li conferma l'Agente di Vendita.</div><div class="grid">${list.slice(0,limit).map(prodCard).join('')}</div>`;
       if(list.length>limit) html+=`<button class="more" data-more>Mostra altri ${Math.min(60,list.length-limit)}</button>`;
     } else empty=true;
   }
