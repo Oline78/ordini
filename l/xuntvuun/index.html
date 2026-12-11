@@ -51,6 +51,7 @@ main{padding:12px calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-ins
 .nm{font-size:13.5px;font-weight:700;line-height:1.25}
 .sz{font-size:12.5px;color:#374151}
 .pk{font-size:12px;color:var(--mut)}
+.pp{font-size:15px;font-weight:700;color:#14532d;margin-top:4px}.pp small{font-size:11px;font-weight:500;color:var(--mut)}
 .ct{font-size:10.5px;color:var(--blue2);text-transform:uppercase;letter-spacing:.3px;font-weight:600}
 .fdate{font-size:12.5px;color:var(--mut)}.fdate b{color:var(--ink)}
 .ph{aspect-ratio:1/1;background:#fff}
@@ -183,7 +184,7 @@ mark{background:#fff1a8;color:inherit;border-radius:2px}
   </div>
   <button class="btn l" id="scx" style="margin-top:10px">Continua a scegliere</button>
   <button class="btn l" id="sclr" style="margin-top:8px;color:#b91c1c">Svuota lista</button>
-  <div class="small">L'ordine arriva al tuo <b>Agente di Vendita</b> (rivenditore Gromas), non a Gromas.<br>WhatsApp: <b>333 406 8516</b> · Email: <b>carmelo.votta@icloud.com</b><br>Prezzi indicativi presi dai volantini, IVA esclusa: l'Agente di Vendita ti conferma prezzi e disponibilità.</div>
+  <div class="small">L'ordine arriva al tuo <b>Agente di Vendita</b> (rivenditore Gromas), non a Gromas.<br>WhatsApp: <b>333 406 8516</b> · Email: <b>carmelo.votta@icloud.com</b><br>Prezzi indicativi (volantini e listino), IVA esclusa: l'Agente di Vendita ti conferma prezzi e disponibilità.</div>
 </div></div>
 
 <div class="sheet" id="ov"><div class="shb">
@@ -199,7 +200,7 @@ mark{background:#fff1a8;color:inherit;border-radius:2px}
 const WA='393334068516', MAIL='carmelo.votta@icloud.com', SELLER='Agente di Vendita – rivenditore Gromas';
 // percorso dei file comuni (vuoto nella pagina generale, '../../' nei link dedicati) e impostazioni del link dedicato
 const BASE='../../';
-const LINK={"catalog":"none","name":"Kebap"};
+const LINK={"name":"Kebap","catalog":"none"};
 const VALID_DAYS=14;
 const $=s=>document.querySelector(s);
 let NEWS=new Set();
@@ -226,7 +227,7 @@ let cart=store.get('ord_cart')||[];
 let reqMode=store.get('ord_mode')==='prev'?'prev':'ord';
 const isPrev=()=>reqMode==='prev';
 // Prodotto senza prezzo (dal catalogo o dalle pagine del catalogo): va preventivato
-const isQuote=c=>(c.src||'').startsWith('Catalogo')||(c.fl!=null&&!!(F.find(f=>f.id===c.fl)||{}).cat);
+const isQuote=c=>!c.price&&((c.src||'').startsWith('Catalogo')||(c.fl!=null&&!!(F.find(f=>f.id===c.fl)||{}).cat));
 function saveCart(){store.set('ord_cart',cart);const n=cart.length;const b=$('#cartbtn');b.textContent=isPrev()?`📋 Preventivo (${n})`:`🛒 Ordine (${n})`;b.classList.toggle('on',n>0);}
 function setMode(m){reqMode=m;store.set('ord_mode',m);saveCart();$('#sct').textContent=isPrev()?'La tua richiesta di preventivo':'Il tuo ordine';$('#mode').querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));renderLines();links();}
 function addItem(it){
@@ -302,7 +303,7 @@ function newTag(f){return NEWS.has(f.id)?'<span class="tagnew">🆕 NUOVO</span>
 function flThumb(f){return `<button class="card" data-fl="${f.id}"><div class="flthumb"><img loading="lazy" src="${BASE+f.img}" alt=""></div>${oldFl(f)?'<span class="tagold">SCADUTO</span>':''}${newTag(f)}<div class="bd"><div class="fdate">${flLabel(f)}</div><div class="pk">${flStatus(f)}</div></div></button>`;}
 function hitCard(m,k){const f=m.f,b=cropBox(f,m.a.x,m.a.y);return `<button class="card" data-fm="${k}"><div class="crop" style="${cropStyle(f,b)}"></div>${oldFl(f)?'<span class="tagold">SCADUTO</span>':''}${newTag(f)}<div class="bd"><div class="fdate">${flLabel(f)}</div><div class="pk">${flStatus(f)}</div></div></button>`;}
 function prodPic(p){return p&&!p.x?`<div class="spr" style="${spr(p.id)}"></div>`:'<div class="noph">📋</div>';}
-function prodCard(p){return `<div class="card" data-p="${p.id}"><div class="ph${p.x?' sm':''}">${prodPic(p)}</div><div class="bd"><div class="ct">${esc(cap(p.cat))}</div><div class="nm">${esc(p.n)}</div>${p.s?`<div class="sz">${esc(p.s)}</div>`:''}${p.k?`<div class="pk">${esc(p.k)}</div>`:''}${p.c.length?`<div class="pk">Cod. ${esc(p.c.join(' · '))}</div>`:''}<button class="add" data-add="${p.id}">+ Aggiungi</button></div></div>`;}
+function prodCard(p){return `<div class="card" data-p="${p.id}"><div class="ph${p.x?' sm':''}">${prodPic(p)}</div><div class="bd"><div class="ct">${esc(cap(p.cat))}</div><div class="nm">${esc(p.n)}</div>${p.s?`<div class="sz">${esc(p.s)}</div>`:''}${p.k?`<div class="pk">${esc(p.k)}</div>`:''}${p.c.length?`<div class="pk">Cod. ${esc(p.c.join(' · '))}</div>`:''}${p.pr?`<div class="pp">€ ${esc(p.pr)}<small> / ${esc(p.pu||'pz')} + IVA ${String(p.iva||0).replace('.',',')}%</small></div>`:''}<button class="add" data-add="${p.id}">+ Aggiungi</button></div></div>`;}
 
 function render(){
   const ts=toks(q),m=$('#main');let html='';
@@ -332,7 +333,7 @@ function render(){
   } else {
     const list=pc.filter(p=>(!grp||p.menu===grp)&&(!cat||p.cat===cat));
     if(list.length){
-      html+=`<div class="sec"><h2>${cat?esc(cap(cat)):grp==='food'?'Catalogo Food':grp==='nofood'?'Catalogo No Food':grp==='list'?'Prodotti dal listino':'Catalogo prodotti'}</h2><small>${list.length}</small></div><div class="note">${P.some(p=>!p.x)?'Catalogo Gromas 2026 · ':''}Prezzi da confermare: scegli i prodotti e chiedi il <b>preventivo</b> all'Agente di Vendita.</div><div class="grid">${list.slice(0,limit).map(prodCard).join('')}</div>`;
+      html+=`<div class="sec"><h2>${cat?esc(cap(cat)):grp==='food'?'Catalogo Food':grp==='nofood'?'Catalogo No Food':grp==='list'?'Prodotti dal listino':'Catalogo prodotti'}</h2><small>${list.length}</small></div><div class="note">${P.some(p=>!p.x)?'Catalogo Gromas 2026 · ':''}${P.some(p=>p.pr)?'Prezzi di listino IVA esclusa: l\'Agente di Vendita ti conferma prezzi e disponibilità. Puoi anche chiedere un <b>preventivo</b>.':'Prezzi da confermare: scegli i prodotti e chiedi il <b>preventivo</b> all\'Agente di Vendita.'}</div><div class="grid">${list.slice(0,limit).map(prodCard).join('')}</div>`;
       if(list.length>limit) html+=`<button class="more" data-more>Mostra altri ${Math.min(60,list.length-limit)}</button>`;
     }
     // Ricerca anche nelle pagine del catalogo PDF
@@ -524,7 +525,7 @@ function openAdd(ctx){
   $('#saname').value=ctx.name?cap(ctx.name):'';
   let info=ctx.src||'';
   if(ctx.code) info+=' · Cod. '+ctx.code;
-  if(ctx.price) info+=` · prezzo letto sul volantino: € ${ctx.price} (da confermare)`;
+  if(ctx.price) info+=ctx.pid!=null?` · prezzo di listino € ${ctx.price} + IVA`:` · prezzo letto sul volantino: € ${ctx.price} (da confermare)`;
   if(ctx.old) info+=' · volantino scaduto';
   $('#sainfo').textContent=info+(ctx.fl!=null&&!ctx.name?' · non ho letto il nome: scrivilo tu':'');
   if(ctx.fl!=null){const f=F.find(x=>x.id===ctx.fl);const b=ctx.box?fixBox(f,ctx.box):cropBox(f,ctx.x,ctx.y,0.3);$('#saprev').innerHTML=`<div style="width:170px;margin:0 auto;position:relative"><div class="cropprev" style="${cropStyle(f,b)}"></div>${tapDot(ctx,b)}</div><div class="small" style="text-align:center;margin-top:6px">Non è il prodotto giusto? Tocca Annulla e poi tocca al centro del prodotto.</div>`;}
@@ -537,7 +538,7 @@ function openAdd(ctx){
   $('#sa').classList.add('on');
   if(!ctx.name) setTimeout(()=>$('#saname').focus(),250);
 }
-function openAddProd(p){openAdd({name:p.n+(p.s?' '+p.s:''),src:'Catalogo',code:p.c[0]||'',pid:p.id,unit:/cartone|=|crt/i.test(p.k)?'cartoni':'pz'});}
+function openAddProd(p){openAdd({name:p.n+(p.s?' '+p.s:''),src:'Catalogo',code:p.c[0]||'',pid:p.id,price:p.pr?`${p.pr}/${p.pu||'pz'}`:'',unit:/cartone|=|crt/i.test(p.k)?'cartoni':'pz'});}
 let unit='pz';
 function setUnit(u){unit=u;$('#units').innerHTML=UNITS.map(x=>`<button class="${x===u?'on':''}" data-u="${x}">${x}</button>`).join('');$('#units').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>setUnit(b.dataset.u));}
 $('#qm').onclick=()=>{$('#qv').value=Math.max(1,(parseInt($('#qv').value)||1)-1);};
@@ -615,7 +616,7 @@ function orderText(){
     if(b.length) body+=(a.length?'\n\n':'')+'📋 Da preventivare (prezzo da confermare):\n'+b.map(ln).join('\n');
   }
   const head=isPrev()?`📋 RICHIESTA DI PREVENTIVO per ${SELLER}`:`🛒 ORDINE per ${SELLER}`;
-  const foot=isPrev()?"Richiesta di preventivo: aspetto prezzi e condizioni dall'Agente di Vendita.":'Prezzi indicativi dai volantini, IVA esclusa: da confermare.';
+  const foot=isPrev()?"Richiesta di preventivo: aspetto prezzi e condizioni dall'Agente di Vendita.":'Prezzi indicativi (volantini e listino), IVA esclusa: da confermare.';
   return `${head}${LINK&&LINK.name?`\nDal link: ${LINK.name}`:''}\nLocale: ${loc||'-'}${ref?`\nReferente/telefono: ${ref}`:''}\n\n${body}${nt?`\n\nNote: ${nt}`:''}\n\n📷 ${isPrev()?'Richiesta':'Ordine'} con le foto dei prodotti:\n${encodeOrder()}\n\n${foot}`;
 }
 function renderLines(){
