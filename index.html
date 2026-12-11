@@ -51,6 +51,7 @@ main{padding:12px calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-ins
 .nm{font-size:13.5px;font-weight:700;line-height:1.25}
 .sz{font-size:12.5px;color:#374151}
 .pk{font-size:12px;color:var(--mut)}
+.pp{font-size:15px;font-weight:700;color:#14532d;margin-top:4px}.pp small{font-size:11px;font-weight:500;color:var(--mut)}
 .ct{font-size:10.5px;color:var(--blue2);text-transform:uppercase;letter-spacing:.3px;font-weight:600}
 .fdate{font-size:12.5px;color:var(--mut)}.fdate b{color:var(--ink)}
 .ph{aspect-ratio:1/1;background:#fff}
@@ -117,6 +118,13 @@ mark{background:#fff1a8;color:inherit;border-radius:2px}
 .th .crop{background-repeat:no-repeat}
 .qbig{font-size:22px;font-weight:800;color:var(--blue);text-align:center;min-width:56px}
 .qbig small{display:block;font-size:12px;font-weight:600;color:var(--mut)}
+.pel{padding:10px 0;border-bottom:1px solid var(--line)}
+.pel .pn{font-weight:700;font-size:14px}.pel .pi{font-size:12px;color:var(--mut);margin:2px 0 6px}
+.pel .pg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.pel .pg3 label{font-size:11px;color:var(--mut);display:block;margin-bottom:2px}
+.pel .pg3 input,.pel .pg3 select{padding:8px;font-size:15px}
+.qp{font-size:13px;margin-top:3px}.qp b{color:#14532d;font-size:15px}.qp s{color:var(--mut)}
+.agent{background:#fff7e6;border:1px solid #f5d38a;border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}
 .vars{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .vars button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .vars button.on{background:var(--green);color:#fff;border-color:var(--green)}
@@ -183,15 +191,36 @@ mark{background:#fff1a8;color:inherit;border-radius:2px}
   </div>
   <button class="btn l" id="scx" style="margin-top:10px">Continua a scegliere</button>
   <button class="btn l" id="sclr" style="margin-top:8px;color:#b91c1c">Svuota lista</button>
-  <div class="small">L'ordine arriva al tuo <b>Agente di Vendita</b> (rivenditore Gromas), non a Gromas.<br>WhatsApp: <b>333 406 8516</b> · Email: <b>carmelo.votta@icloud.com</b><br>Prezzi indicativi presi dai volantini, IVA esclusa: l'Agente di Vendita ti conferma prezzi e disponibilità.</div>
+  <div class="small">L'ordine arriva al tuo <b>Agente di Vendita</b> (rivenditore Gromas), non a Gromas.<br>WhatsApp: <b>333 406 8516</b> · Email: <b>carmelo.votta@icloud.com</b><br>Prezzi indicativi (volantini e listino), IVA esclusa: l'Agente di Vendita ti conferma prezzi e disponibilità.</div>
 </div></div>
 
 <div class="sheet" id="ov"><div class="shb">
   <h3 id="ovt">Ordine</h3>
   <div class="small" id="ovmeta" style="margin-top:0"></div>
   <div id="ovlines"></div>
+  <div id="ovq"></div>
+  <button class="btn g" id="ovpe" style="display:none;margin-top:10px">💶 Prepara il preventivo con gli sconti</button>
+  <button class="btn g" id="ovok" style="display:none;margin-top:10px">✅ Conferma e ordina</button>
   <div class="row2"><button class="btn b" id="ovcp">Copia testo per Gromas</button><button class="btn l" id="ovx">Chiudi</button></div>
-  <div class="small">Per inoltrare con le foto: fai uno screenshot di questa schermata e mandalo insieme al testo.</div>
+  <div class="small" id="ovhelp">Per inoltrare con le foto: fai uno screenshot di questa schermata e mandalo insieme al testo.</div>
+</div></div>
+<div class="sheet" id="pe"><div class="shb">
+  <h3 id="pet">Preventivo</h3>
+  <div class="agent">🔒 Lo vedi solo tu (modalità agente). Il cliente riceve solo il preventivo finito.</div>
+  <div id="peallw"><div class="lab">Sconto su tutti i prodotti con prezzo di listino</div>
+  <div style="display:flex;gap:8px"><input id="peall" inputmode="decimal" placeholder="Es. 10" style="flex:1"><button class="btn l" id="peallb" style="width:auto">Applica %</button></div></div>
+  <div class="small" id="penolist" style="display:none">Questi prodotti non hanno prezzo di listino: scrivi il prezzo netto riga per riga.</div>
+  <div id="pelines"></div>
+  <div class="lab">Valido fino al</div>
+  <input id="peval" type="date">
+  <div class="lab">Note per il cliente (facoltativo)</div>
+  <textarea id="pent" placeholder="Es. consegna gratuita da 2 cartoni"></textarea>
+  <div class="row2">
+    <a class="btn g" id="pewa" href="#" target="_blank" rel="noopener">Invia su WhatsApp</a>
+    <a class="btn b" id="peml" href="#" target="_blank" rel="noopener">Invia per email</a>
+  </div>
+  <div class="row2"><button class="btn l" id="pecp">Copia testo</button><button class="btn l" id="pex">Chiudi</button></div>
+  <div class="small" id="peto"></div>
 </div></div>
 <div class="toast" id="toast"></div>
 
@@ -201,6 +230,8 @@ const WA='393334068516', MAIL='carmelo.votta@icloud.com', SELLER='Agente di Vend
 const BASE='';
 const LINK=null;
 const VALID_DAYS=14;
+const AGENT_HASH='bc9ba82f23f0fc239136430477a5d24e4f45b69d2160db000fe6fb6f23712154';
+let AGENT=false;
 const $=s=>document.querySelector(s);
 let NEWS=new Set();
 let F=[],P=[],CPG=[],XP=[],NPAGES=0,menu='off',grp='',cat='',q='',limit=60,FM=[],vpage=1,curFl=null,curProd=null,addCtx=null;
@@ -226,7 +257,7 @@ let cart=store.get('ord_cart')||[];
 let reqMode=store.get('ord_mode')==='prev'?'prev':'ord';
 const isPrev=()=>reqMode==='prev';
 // Prodotto senza prezzo (dal catalogo o dalle pagine del catalogo): va preventivato
-const isQuote=c=>(c.src||'').startsWith('Catalogo')||(c.fl!=null&&!!(F.find(f=>f.id===c.fl)||{}).cat);
+const isQuote=c=>!c.price&&((c.src||'').startsWith('Catalogo')||(c.fl!=null&&!!(F.find(f=>f.id===c.fl)||{}).cat));
 function saveCart(){store.set('ord_cart',cart);const n=cart.length;const b=$('#cartbtn');b.textContent=isPrev()?`📋 Preventivo (${n})`:`🛒 Ordine (${n})`;b.classList.toggle('on',n>0);}
 function setMode(m){reqMode=m;store.set('ord_mode',m);saveCart();$('#sct').textContent=isPrev()?'La tua richiesta di preventivo':'Il tuo ordine';$('#mode').querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));renderLines();links();}
 function addItem(it){
@@ -255,7 +286,8 @@ Promise.all([fetch(BASE+'data.json').then(r=>r.json()),fetch('flyers.json?v='+Da
   const h=location.hash.slice(1);
   if(h==='catalogo'&&(P.length||CPG.length))menu='cat';else if(h==='passati')menu='old';
   saveCart();buildChips();render();
-  if(h.startsWith('ord-'))openOrderView(decodeOrder(h));
+  if(h.startsWith('ord-')||h.startsWith('pv-'))openOrderView(decodeOrder(h));
+  checkAgent(h);
   const mf=h.match(/^fl-(\d+)$/);if(mf){const f=F.find(x=>x.id===+mf[1]);if(f)openFlyer(f,null);}
 }).catch(()=>{$('#main').innerHTML='<div class="empty">Non riesco a caricare i volantini. Riprova tra poco.</div>'});
 
@@ -302,7 +334,7 @@ function newTag(f){return NEWS.has(f.id)?'<span class="tagnew">🆕 NUOVO</span>
 function flThumb(f){return `<button class="card" data-fl="${f.id}"><div class="flthumb"><img loading="lazy" src="${BASE+f.img}" alt=""></div>${oldFl(f)?'<span class="tagold">SCADUTO</span>':''}${newTag(f)}<div class="bd"><div class="fdate">${flLabel(f)}</div><div class="pk">${flStatus(f)}</div></div></button>`;}
 function hitCard(m,k){const f=m.f,b=cropBox(f,m.a.x,m.a.y);return `<button class="card" data-fm="${k}"><div class="crop" style="${cropStyle(f,b)}"></div>${oldFl(f)?'<span class="tagold">SCADUTO</span>':''}${newTag(f)}<div class="bd"><div class="fdate">${flLabel(f)}</div><div class="pk">${flStatus(f)}</div></div></button>`;}
 function prodPic(p){return p&&!p.x?`<div class="spr" style="${spr(p.id)}"></div>`:'<div class="noph">📋</div>';}
-function prodCard(p){return `<div class="card" data-p="${p.id}"><div class="ph${p.x?' sm':''}">${prodPic(p)}</div><div class="bd"><div class="ct">${esc(cap(p.cat))}</div><div class="nm">${esc(p.n)}</div>${p.s?`<div class="sz">${esc(p.s)}</div>`:''}${p.k?`<div class="pk">${esc(p.k)}</div>`:''}${p.c.length?`<div class="pk">Cod. ${esc(p.c.join(' · '))}</div>`:''}<button class="add" data-add="${p.id}">+ Aggiungi</button></div></div>`;}
+function prodCard(p){return `<div class="card" data-p="${p.id}"><div class="ph${p.x?' sm':''}">${prodPic(p)}</div><div class="bd"><div class="ct">${esc(cap(p.cat))}</div><div class="nm">${esc(p.n)}</div>${p.s?`<div class="sz">${esc(p.s)}</div>`:''}${p.k?`<div class="pk">${esc(p.k)}</div>`:''}${p.c.length?`<div class="pk">Cod. ${esc(p.c.join(' · '))}</div>`:''}${p.pr?`<div class="pp">€ ${esc(p.pr)}<small> / ${esc(p.pu||'pz')} + IVA ${String(p.iva||0).replace('.',',')}%</small></div>`:''}<button class="add" data-add="${p.id}">+ Aggiungi</button></div></div>`;}
 
 function render(){
   const ts=toks(q),m=$('#main');let html='';
@@ -332,7 +364,7 @@ function render(){
   } else {
     const list=pc.filter(p=>(!grp||p.menu===grp)&&(!cat||p.cat===cat));
     if(list.length){
-      html+=`<div class="sec"><h2>${cat?esc(cap(cat)):grp==='food'?'Catalogo Food':grp==='nofood'?'Catalogo No Food':grp==='list'?'Prodotti dal listino':'Catalogo prodotti'}</h2><small>${list.length}</small></div><div class="note">${P.some(p=>!p.x)?'Catalogo Gromas 2026 · ':''}Prezzi da confermare: scegli i prodotti e chiedi il <b>preventivo</b> all'Agente di Vendita.</div><div class="grid">${list.slice(0,limit).map(prodCard).join('')}</div>`;
+      html+=`<div class="sec"><h2>${cat?esc(cap(cat)):grp==='food'?'Catalogo Food':grp==='nofood'?'Catalogo No Food':grp==='list'?'Prodotti dal listino':'Catalogo prodotti'}</h2><small>${list.length}</small></div><div class="note">${P.some(p=>!p.x)?'Catalogo Gromas 2026 · ':''}${P.some(p=>p.pr)?'Prezzi di listino IVA esclusa: l\'Agente di Vendita ti conferma prezzi e disponibilità. Puoi anche chiedere un <b>preventivo</b>.':'Prezzi da confermare: scegli i prodotti e chiedi il <b>preventivo</b> all\'Agente di Vendita.'}</div><div class="grid">${list.slice(0,limit).map(prodCard).join('')}</div>`;
       if(list.length>limit) html+=`<button class="more" data-more>Mostra altri ${Math.min(60,list.length-limit)}</button>`;
     }
     // Ricerca anche nelle pagine del catalogo PDF
@@ -524,7 +556,7 @@ function openAdd(ctx){
   $('#saname').value=ctx.name?cap(ctx.name):'';
   let info=ctx.src||'';
   if(ctx.code) info+=' · Cod. '+ctx.code;
-  if(ctx.price) info+=` · prezzo letto sul volantino: € ${ctx.price} (da confermare)`;
+  if(ctx.price) info+=ctx.pid!=null?` · prezzo di listino € ${ctx.price} + IVA`:` · prezzo letto sul volantino: € ${ctx.price} (da confermare)`;
   if(ctx.old) info+=' · volantino scaduto';
   $('#sainfo').textContent=info+(ctx.fl!=null&&!ctx.name?' · non ho letto il nome: scrivilo tu':'');
   if(ctx.fl!=null){const f=F.find(x=>x.id===ctx.fl);const b=ctx.box?fixBox(f,ctx.box):cropBox(f,ctx.x,ctx.y,0.3);$('#saprev').innerHTML=`<div style="width:170px;margin:0 auto;position:relative"><div class="cropprev" style="${cropStyle(f,b)}"></div>${tapDot(ctx,b)}</div><div class="small" style="text-align:center;margin-top:6px">Non è il prodotto giusto? Tocca Annulla e poi tocca al centro del prodotto.</div>`;}
@@ -537,7 +569,7 @@ function openAdd(ctx){
   $('#sa').classList.add('on');
   if(!ctx.name) setTimeout(()=>$('#saname').focus(),250);
 }
-function openAddProd(p){openAdd({name:p.n+(p.s?' '+p.s:''),src:'Catalogo',code:p.c[0]||'',pid:p.id,unit:/cartone|=|crt/i.test(p.k)?'cartoni':'pz'});}
+function openAddProd(p){openAdd({name:p.n+(p.s?' '+p.s:''),src:'Catalogo',code:p.c[0]||'',pid:p.id,price:p.pr?`${p.pr}/${p.pu||'pz'}`:'',unit:/cartone|=|crt/i.test(p.k)?'cartoni':'pz'});}
 let unit='pz';
 function setUnit(u){unit=u;$('#units').innerHTML=UNITS.map(x=>`<button class="${x===u?'on':''}" data-u="${x}">${x}</button>`).join('');$('#units').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>setUnit(b.dataset.u));}
 $('#qm').onclick=()=>{$('#qv').value=Math.max(1,(parseInt($('#qv').value)||1)-1);};
@@ -569,18 +601,29 @@ function encodeOrder(){
   if(ref)parts.push('r'+toHex(ref));
   if(nt)parts.push('o'+toHex(nt.slice(0,300)));
   cart.forEach(c=>{
-    if(c.pid!=null) parts.push(`c${c.pid}q${c.qty}u${UIDX(c.unit)}`);
-    else if(c.fl!=null&&c.box) parts.push(`f${c.fl}l${Math.round(c.box.l*1000)}t${Math.round(c.box.t*1000)}w${Math.round(c.box.cw*1000)}h${Math.round((c.box.ch||0)*1000)}x${Math.round((c.x||0)*1000)}y${Math.round((c.y||0)*1000)}q${c.qty}u${UIDX(c.unit)}n${toHex(c.name.slice(0,60))}${c.variant?'v'+toHex(c.variant.slice(0,40)):''}`);
-    else if(c.fl!=null) parts.push(`f${c.fl}x${Math.round((c.x||0)*1000)}y${Math.round((c.y||0)*1000)}q${c.qty}u${UIDX(c.unit)}n${toHex(c.name.slice(0,60))}`);
-    else parts.push(`tq${c.qty}u${UIDX(c.unit)}n${toHex(c.name.slice(0,60))}`);
+    itemParts(c).forEach(x=>parts.push(x));
   });
   return PAGE_URL+'#ord-'+parts.join('-');
 }
+/* Prezzo concordato di una riga: x<millesimi>g<unità>s<sconto x10> */
+const PU=['kg','pz','cartone','conf.','lt'];
+function itemParts(c){
+  const out=[];
+  if(c.pid!=null) out.push(`c${c.pid}q${c.qty}u${UIDX(c.unit)}`);
+  else if(c.fl!=null&&c.box) out.push(`f${c.fl}l${Math.round(c.box.l*1000)}t${Math.round(c.box.t*1000)}w${Math.round(c.box.cw*1000)}h${Math.round((c.box.ch||0)*1000)}x${Math.round((c.x||0)*1000)}y${Math.round((c.y||0)*1000)}q${c.qty}u${UIDX(c.unit)}n${toHex(c.name.slice(0,60))}${c.variant?'v'+toHex(c.variant.slice(0,40)):''}`);
+  else if(c.fl!=null) out.push(`f${c.fl}x${Math.round((c.x||0)*1000)}y${Math.round((c.y||0)*1000)}q${c.qty}u${UIDX(c.unit)}n${toHex(c.name.slice(0,60))}`);
+  else out.push(`tq${c.qty}u${UIDX(c.unit)}n${toHex(c.name.slice(0,60))}`);
+  if(c.net>0) out.push(`x${Math.round(c.net*1000)}g${Math.max(0,PU.indexOf(c.pu||'pz'))}${c.disc?'s'+Math.round(c.disc*10):''}`);
+  return out;
+}
 function decodeOrder(h){
-  const o={loc:'',ref:'',nt:'',items:[],prev:false};
-  h.replace(/^ord-/,'').split('-').forEach(p=>{
+  const o={loc:'',ref:'',nt:'',items:[],prev:false,quote:h.startsWith('pv-'),an:'',val:''};
+  h.replace(/^(ord|pv)-/,'').split('-').forEach(p=>{
     let m;
     if(p==='m1')o.prev=true;
+    else if((m=p.match(/^x(\d+)g(\d)(?:s(\d+))?$/))){const it=o.items[o.items.length-1];if(it){it.net=+m[1]/1000;it.pu=PU[+m[2]]||'pz';it.disc=m[3]?+m[3]/10:0;}}
+    else if((m=p.match(/^w(\d{8})$/)))o.val=m[1];
+    else if((m=p.match(/^a([0-9a-f]*)$/)))o.an=fromHex(m[1]);
     else if((m=p.match(/^l([0-9a-f]*)$/)))o.loc=fromHex(m[1]);
     else if((m=p.match(/^r([0-9a-f]*)$/)))o.ref=fromHex(m[1]);
     else if((m=p.match(/^o([0-9a-f]*)$/)))o.nt=fromHex(m[1]);
@@ -594,13 +637,20 @@ function decodeOrder(h){
 let viewOrder=null;
 function openOrderView(o){
   viewOrder=o;
-  $('#ovt').textContent=(o.prev?'Richiesta di preventivo di ':'Ordine di ')+(o.loc||'cliente');
-  $('#ovmeta').innerHTML=[o.ref&&'Referente: <b>'+esc(o.ref)+'</b>',o.nt&&'Note: <b>'+esc(o.nt)+'</b>'].filter(Boolean).join('<br>');
-  $('#ovlines').innerHTML=o.items.map((c,i)=>`<div class="line">${thumb(c,84)}<div class="tx"><b>${i+1}) ${esc(c.name)}${c.variant?' – '+esc(c.variant):''}</b><span>${esc([c.code&&'Cod. '+c.code,c.src].filter(Boolean).join(' · '))}</span></div><div class="qbig">${c.qty}<small>${esc(c.unit)}</small></div></div>`).join('')||'<div class="empty">Ordine vuoto</div>';
+  $('#ovt').textContent=(o.quote?'Preventivo per ':o.prev?'Richiesta di preventivo di ':'Ordine di ')+(o.loc||'cliente');
+  $('#ovmeta').innerHTML=[o.ref&&'Referente: <b>'+esc(o.ref)+'</b>',o.nt&&'Note del cliente: <b>'+esc(o.nt)+'</b>'].filter(Boolean).join('<br>');
+  $('#ovlines').innerHTML=o.items.map((c,i)=>`<div class="line">${thumb(c,84)}<div class="tx"><b>${i+1}) ${esc(c.name)}${c.variant?' – '+esc(c.variant):''}</b><span>${esc([c.code&&'Cod. '+c.code,c.src].filter(Boolean).join(' · '))}</span>${priceHTML(c)}</div><div class="qbig">${c.qty}<small>${esc(c.unit)}</small></div></div>`).join('')||'<div class="empty">Ordine vuoto</div>';
+  const exp=o.val&&o.val<ymd(new Date());
+  $('#ovq').innerHTML=o.quote?`<div class="qnote">💶 Prezzi IVA esclusa.${o.val?(exp?` <b>Preventivo scaduto il ${fmtYmd(o.val)}</b>: i prezzi vanno riconfermati.`:` Valido fino al <b>${fmtYmd(o.val)}</b>.`):''}${o.an?'<br>'+esc(o.an):''}</div>`:'';
+  $('#ovok').style.display=o.quote?'block':'none';
+  $('#ovpe').style.display=AGENT?'block':'none';
+  $('#ovpe').textContent=o.quote?'💶 Modifica il preventivo':'💶 Prepara il preventivo con gli sconti';
+  $('#ovcp').style.display=(o.quote&&!AGENT)?'none':'';
+  $('#ovhelp').style.display=o.quote?'none':'';
   $('#ov').classList.add('on');
 }
 function supplierText(o){
-  return `${o.prev?'Richiesta di preventivo':'Ordine'} ${o.loc||''}\n`+o.items.map((c,i)=>`${i+1}) ${c.qty} ${c.unit} – ${c.name}${c.variant?` (variante: ${c.variant})`:''}${c.code?` (cod. ${c.code})`:''}${c.src&&c.src!=='Catalogo'?` [${c.src}]`:''}`).join('\n');
+  return `${o.prev?'Richiesta di preventivo':'Ordine'} ${o.loc||''}\n`+o.items.map((c,i)=>`${i+1}) ${c.qty} ${c.unit} – ${c.name}${c.variant?` (variante: ${c.variant})`:''}${c.code?` (cod. ${c.code})`:''}${c.src&&c.src!=='Catalogo'?` [${c.src}]`:''}${c.net>0?` – € ${fmtN(c.net)}/${c.pu}${c.disc?` (sconto ${fmtP(c.disc)}%)`:''}`:''}`).join('\n');
 }
 
 /* ---------- foglio ordine ---------- */
@@ -615,7 +665,7 @@ function orderText(){
     if(b.length) body+=(a.length?'\n\n':'')+'📋 Da preventivare (prezzo da confermare):\n'+b.map(ln).join('\n');
   }
   const head=isPrev()?`📋 RICHIESTA DI PREVENTIVO per ${SELLER}`:`🛒 ORDINE per ${SELLER}`;
-  const foot=isPrev()?"Richiesta di preventivo: aspetto prezzi e condizioni dall'Agente di Vendita.":'Prezzi indicativi dai volantini, IVA esclusa: da confermare.';
+  const foot=isPrev()?"Richiesta di preventivo: aspetto prezzi e condizioni dall'Agente di Vendita.":'Prezzi indicativi (volantini e listino), IVA esclusa: da confermare.';
   return `${head}${LINK&&LINK.name?`\nDal link: ${LINK.name}`:''}\nLocale: ${loc||'-'}${ref?`\nReferente/telefono: ${ref}`:''}\n\n${body}${nt?`\n\nNote: ${nt}`:''}\n\n📷 ${isPrev()?'Richiesta':'Ordine'} con le foto dei prodotti:\n${encodeOrder()}\n\n${foot}`;
 }
 function renderLines(){
@@ -646,7 +696,91 @@ $('#sclr').onclick=()=>{cart=[];saveCart();renderLines();links();};
   setTimeout(()=>toast('Quando hai inviato il messaggio, puoi svuotare l\'ordine'),800);
 }));
 $('#scp').onclick=()=>{try{navigator.clipboard.writeText(orderText()).then(()=>toast('Testo copiato'),()=>toast('Copia non riuscita'));}catch(e){toast('Copia non riuscita');}};
-window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h.startsWith('ord-')&&P.length){$('#sc').classList.remove('on');openOrderView(decodeOrder(h));}});
+/* ---------- modalità agente: preventivo con sconti ---------- */
+async function sha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){return '';}}
+async function checkAgent(h){
+  if(!/^[0-9a-f]{64}$/.test(AGENT_HASH))return;
+  if(h&&h.startsWith('agente-')){
+    const t=h.slice(7);
+    if(await sha(t)===AGENT_HASH){store.set('agent_tok',t);toast('🔓 Modalità agente attiva su questo dispositivo');}
+    else toast('Link agente non valido');
+    history.replaceState(null,'',location.pathname+location.search);
+  }
+  const t=store.get('agent_tok');
+  AGENT=!!t&&await sha(t)===AGENT_HASH;
+  if(viewOrder&&$('#ov').classList.contains('on'))openOrderView(viewOrder);
+}
+const num=v=>{const n=parseFloat(String(v||'').replace(/\s/g,'').replace(',','.'));return isFinite(n)?n:0;};
+const fmtN=n=>{let t=(Math.round(n*1000)/1000).toFixed(3);if(t.endsWith('0'))t=t.slice(0,-1);return t.replace('.',',');};
+const fmtP=n=>String(Math.round(n*10)/10).replace('.',',');
+const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+const fmtYmd=v=>v.slice(6,8)+'/'+v.slice(4,6)+'/'+v.slice(0,4);
+// Prezzo di listino di una riga (solo prodotti del catalogo con prezzo)
+function listOf(c){const p=c.pid!=null?P.find(z=>z.id===c.pid):null;return p&&p.pr?{v:num(p.pr),u:p.pu||'pz',iva:p.iva}:null;}
+function priceHTML(c){
+  if(!(c.net>0)){const l=listOf(c);return l?`<div class="qp">Listino € ${fmtN(l.v)}/${esc(l.u)}</div>`:'';}
+  const l=listOf(c);
+  return `<div class="qp"><b>€ ${fmtN(c.net)}/${esc(c.pu)}</b>${c.disc?` <s>€ ${l?fmtN(l.v):''}</s> −${fmtP(c.disc)}%`:''}</div>`;
+}
+let peO=null;
+function openQuoteEditor(){
+  const o=viewOrder;if(!o)return;
+  peO={...o,items:o.items.map(c=>{const l=listOf(c);return {...c,pu:c.pu||(l?l.u:'pz'),net:c.net>0?c.net:(l?l.v:0),disc:c.disc||0};})};
+  $('#pet').textContent='Preventivo per '+(o.loc||'cliente');
+  const d=new Date();d.setDate(d.getDate()+VALID_DAYS);
+  const v=o.val||ymd(d);$('#peval').value=v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8);
+  $('#pent').value=o.an||'';$('#peall').value='';
+  const hasList=peO.items.some(c=>listOf(c));$('#peallw').style.display=hasList?'':'none';$('#penolist').style.display=hasList?'none':'block';
+  renderPe();$('#ov').classList.remove('on');$('#pe').classList.add('on');
+}
+function renderPe(){
+  $('#pelines').innerHTML=peO.items.map((c,i)=>{const l=listOf(c);return `<div class="pel"><div class="pn">${i+1}) ${esc(c.name)}</div><div class="pi">${c.qty} ${esc(c.unit)}${c.code?' · cod. '+esc(c.code):''} · ${l?`listino € ${fmtN(l.v)}/${esc(l.u)}${l.iva!=null?' + IVA '+fmtP(l.iva)+'%':''}`:'senza prezzo di listino'}</div>
+  <div class="pg3"><div><label>Sconto %</label><input data-d="${i}" inputmode="decimal" value="${c.disc?fmtP(c.disc):''}" placeholder="0"${l?'':' disabled'}></div><div><label>Prezzo netto €</label><input data-n="${i}" inputmode="decimal" value="${c.net>0?fmtN(c.net):''}" placeholder="0,00"></div><div><label>al</label><select data-u="${i}">${PU.map(u=>`<option${u===c.pu?' selected':''}>${u}</option>`).join('')}</select></div></div></div>`;}).join('');
+  $('#pelines').querySelectorAll('[data-d]').forEach(e=>e.oninput=()=>{const c=peO.items[+e.dataset.d],l=listOf(c);c.disc=Math.min(100,num(e.value));if(l){c.net=Math.round(l.v*(1-c.disc/100)*100)/100;c.pu=l.u;const n=$(`[data-n="${e.dataset.d}"]`);n.value=fmtN(c.net);}peLinks();});
+  $('#pelines').querySelectorAll('[data-n]').forEach(e=>e.oninput=()=>{const c=peO.items[+e.dataset.n],l=listOf(c);c.net=num(e.value);c.disc=(l&&l.v>0&&c.net>0&&c.pu===l.u)?Math.max(0,Math.round((1-c.net/l.v)*1000)/10):0;const d=$(`[data-d="${e.dataset.n}"]`);if(d)d.value=c.disc?fmtP(c.disc):'';peLinks();});
+  $('#pelines').querySelectorAll('[data-u]').forEach(e=>e.onchange=()=>{const c=peO.items[+e.dataset.u];c.pu=e.value;const l=listOf(c);if(l&&c.pu!==l.u){c.disc=0;}peLinks();});
+  peLinks();
+}
+function peValYmd(){return ($('#peval').value||'').replace(/-/g,'');}
+function quoteURL(){
+  const o=peO,parts=['l'+toHex(o.loc||'')];
+  if(o.ref)parts.push('r'+toHex(o.ref));
+  o.items.forEach(c=>itemParts(c).forEach(x=>parts.push(x)));
+  const v=peValYmd();if(/^\d{8}$/.test(v))parts.push('w'+v);
+  const an=$('#pent').value.trim();if(an)parts.push('a'+toHex(an.slice(0,300)));
+  return PAGE_URL+'#pv-'+parts.join('-');
+}
+function quoteText(){
+  const o=peO,v=peValYmd(),an=$('#pent').value.trim();
+  const lines=o.items.map((c,i)=>{const l=listOf(c);let t=`${i+1}) ${c.qty} ${c.unit} – ${c.name}${c.variant?` (variante: ${c.variant})`:''}${c.code?` (cod. ${c.code})`:''}`;
+    if(c.net>0)t+=`\n    € ${fmtN(c.net)}/${c.pu}${c.disc&&l?` (listino € ${fmtN(l.v)} − ${fmtP(c.disc)}%)`:''}${l&&l.iva!=null?` + IVA ${fmtP(l.iva)}%`:''}`;
+    else t+='\n    prezzo da definire';
+    return t;}).join('\n');
+  return `💶 PREVENTIVO per ${o.loc||'cliente'}\nda ${SELLER}\n\n${lines}\n\nPrezzi IVA esclusa.${/^\d{8}$/.test(v)?` Valido fino al ${fmtYmd(v)}.`:''}${an?`\nNote: ${an}`:''}\n\n📷 Vedi il preventivo con le foto e conferma l'ordine:\n${quoteURL()}`;
+}
+function clientPhone(ref){const d=String(ref||'').replace(/\D/g,'');if(d.length<9)return '';if(d.startsWith('39')&&d.length>=11)return d;if(d.startsWith('0039'))return d.slice(2);return '39'+d;}
+function peLinks(){
+  const t=quoteText(),ph=clientPhone(peO.ref),em=(String(peO.ref||'').match(/[^\s]+@[^\s]+/)||[''])[0];
+  $('#pewa').href=`https://wa.me/${ph}?text=${encodeURIComponent(t)}`;
+  $('#peml').href=`mailto:${em}?subject=${encodeURIComponent('Preventivo '+(peO.loc||''))}&body=${encodeURIComponent(t)}`;
+  $('#peto').textContent=ph?`WhatsApp va al numero ${ph.replace(/^39/,'')} scritto dal cliente.`:'Il cliente non ha scritto un numero: su WhatsApp scegli tu il contatto.';
+}
+$('#ovpe').onclick=openQuoteEditor;
+$('#peallb').onclick=()=>{const d=num($('#peall').value);peO.items.forEach(c=>{const l=listOf(c);if(l){c.disc=d;c.pu=l.u;c.net=Math.round(l.v*(1-d/100)*100)/100;}});renderPe();};
+$('#peval').onchange=peLinks;$('#pent').oninput=peLinks;
+$('#pecp').onclick=()=>{navigator.clipboard.writeText(quoteText()).then(()=>toast('Preventivo copiato'),()=>toast('Non riesco a copiare'));};
+$('#pex').onclick=()=>{$('#pe').classList.remove('on');openOrderView(viewOrder);};
+// Il cliente conferma il preventivo: i prodotti vanno nel carrello con il prezzo concordato
+$('#ovok').onclick=()=>{
+  const o=viewOrder;if(!o)return;
+  o.items.forEach(c=>{const it={name:c.name,qty:c.qty,unit:c.unit,src:'Preventivo',code:c.code||'',price:c.net>0?`${fmtN(c.net)}/${c.pu}`:'',net:c.net||0,pu:c.pu||'',disc:c.disc||0,pid:c.pid,fl:c.fl,x:c.x,y:c.y,box:c.box,variant:c.variant||''};
+    const k=cart.findIndex(z=>z.name===it.name&&z.src==='Preventivo');if(k>=0)cart[k]=it;else cart.push(it);});
+  if(o.loc&&!$('#loc').value.trim())$('#loc').value=o.loc;
+  if(o.ref&&!$('#ref').value.trim())$('#ref').value=o.ref;
+  $('#ov').classList.remove('on');history.replaceState(null,'',location.pathname+location.search);
+  setMode('ord');$('#sc').classList.add('on');toast('Prodotti del preventivo nel carrello');
+};
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h.startsWith('agente-')){checkAgent(h);return;}if((h.startsWith('ord-')||h.startsWith('pv-'))&&P.length){$('#sc').classList.remove('on');openOrderView(decodeOrder(h));}});
 $('#ovx').onclick=()=>$('#ov').classList.remove('on');
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')$('#ov').classList.remove('on');});
 $('#ovcp').onclick=()=>{if(!viewOrder)return;try{navigator.clipboard.writeText(supplierText(viewOrder)).then(()=>toast('Testo copiato'),()=>toast('Copia non riuscita'));}catch(e){toast('Copia non riuscita');}};
