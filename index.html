@@ -277,14 +277,15 @@ Promise.all([fetch(BASE+'data.json').then(r=>r.json()),fetch('flyers.json?v='+Da
   P=P.concat(XP);
   F=fl.sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);F.forEach(f=>f.nw=f.w.map(w=>norm(w[0])));
   // Pagine del catalogo (PDF letto dall'app): vanno nel menu Catalogo, non tra le offerte
-  CPG=F.filter(f=>f.cat).sort((a,b)=>a.pg-b.pg);
+  // I volantini scaduti non spariscono: finiscono nel Catalogo insieme alle pagine del catalogo
+  CPG=F.filter(f=>f.cat).sort((a,b)=>a.pg-b.pg).concat(F.filter(f=>!f.cat&&oldFl(f)));
   if(!P.length&&!CPG.length){const k=MENUS.findIndex(m=>m[0]==='cat');if(k>=0)MENUS.splice(k,1);if(menu==='cat')menu='off';}
   // Volantini nuovi dall'ultima visita (ogni link ricorda i suoi)
   const SEENK='seen_fl_'+location.pathname,seenPrev=store.get(SEENK);
   if(Array.isArray(seenPrev))NEWS=new Set(F.filter(f=>!f.cat&&!seenPrev.includes(f.id)&&!oldFl(f)).map(f=>f.id));
   store.set(SEENK,F.map(f=>f.id));
   const h=location.hash.slice(1);
-  if(h==='catalogo'&&(P.length||CPG.length))menu='cat';else if(h==='passati')menu='old';
+  if((h==='catalogo'||h==='passati')&&(P.length||CPG.length))menu='cat';
   saveCart();buildChips();render();
   if(h.startsWith('ord-')||h.startsWith('pv-'))openOrderView(decodeOrder(h));
   checkAgent(h);
@@ -292,7 +293,7 @@ Promise.all([fetch(BASE+'data.json').then(r=>r.json()),fetch('flyers.json?v='+Da
 }).catch(()=>{$('#main').innerHTML='<div class="empty">Non riesco a caricare i volantini. Riprova tra poco.</div>'});
 
 /* ---------- menu ---------- */
-const MENUS=[['off','🔥 Offerte'],['cat','📦 Catalogo'],['old','🗂 Passati']];
+const MENUS=[['off','🔥 Offerte'],['cat','📦 Catalogo']];
 function setMenu(k){menu=k;grp='';cat='';limit=60;buildChips();render();window.scrollTo({top:0});}
 function buildMenu(c){
   $('#menu').innerHTML=MENUS.map(([k,l])=>`<button class="seg ${menu===k?'on':''}" data-m="${k}">${l}${c&&c[k]!=null?` <i>${c[k]}</i>`:''}</button>`).join('');
@@ -305,7 +306,7 @@ function buildChips(){
   const cats=[...new Set(P.filter(p=>!grp||p.menu===grp).map(p=>p.cat))];
   const mk=(v,l,on,a)=>`<button class="chip ${on?'on':''}" ${a}="${esc(v)}">${esc(l)}</button>`;
   const gs=[['food','🍝 Food'],['nofood','🧽 No Food'],['list','📋 Dal listino']].filter(([g])=>P.some(p=>p.menu===g));
-  el.innerHTML=mk('','Tutto',!grp&&!cat,'data-g')+(gs.length>1?gs.map(([g,l])=>mk(g,l,grp===g&&!cat,'data-g')).join(''):'')+(CPG.length?mk('pdf','📄 Sfoglia pagine',grp==='pdf','data-g'):'')+(grp==='pdf'?'':cats.map(c=>mk(c,cap(c),cat===c,'data-c')).join(''));
+  el.innerHTML=mk('','Tutto',!grp&&!cat,'data-g')+(gs.length>1?gs.map(([g,l])=>mk(g,l,grp===g&&!cat,'data-g')).join(''):'')+(CPG.length?mk('pdf',CPG.some(f=>!f.cat)?'📄 Volantini scaduti':'📄 Sfoglia pagine',grp==='pdf','data-g'):'')+(grp==='pdf'?'':cats.map(c=>mk(c,cap(c),cat===c,'data-c')).join(''));
   el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{grp=b.dataset.g;cat='';limit=60;buildChips();render();});
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cat=b.dataset.c;limit=60;buildChips();render();});
 }
@@ -333,12 +334,12 @@ function spr(i){const k=Math.floor(i/60),j=i%60;return `background-image:url(${B
 function newTag(f){return NEWS.has(f.id)?'<span class="tagnew">🆕 NUOVO</span>':'';}
 function flThumb(f){return `<button class="card" data-fl="${f.id}"><div class="flthumb"><img loading="lazy" src="${BASE+f.img}" alt=""></div>${oldFl(f)?'<span class="tagold">SCADUTO</span>':''}${newTag(f)}<div class="bd"><div class="fdate">${flLabel(f)}</div><div class="pk">${flStatus(f)}</div></div></button>`;}
 function hitCard(m,k){const f=m.f,b=cropBox(f,m.a.x,m.a.y);return `<button class="card" data-fm="${k}"><div class="crop" style="${cropStyle(f,b)}"></div>${oldFl(f)?'<span class="tagold">SCADUTO</span>':''}${newTag(f)}<div class="bd"><div class="fdate">${flLabel(f)}</div><div class="pk">${flStatus(f)}</div></div></button>`;}
-function prodPic(p){return p&&!p.x?`<div class="spr" style="${spr(p.id)}"></div>`:'<div class="noph">📋</div>';}
-function prodCard(p){return `<div class="card" data-p="${p.id}"><div class="ph${p.x?' sm':''}">${prodPic(p)}</div><div class="bd"><div class="ct">${esc(cap(p.cat))}</div><div class="nm">${esc(p.n)}</div>${p.s?`<div class="sz">${esc(p.s)}</div>`:''}${p.k?`<div class="pk">${esc(p.k)}</div>`:''}${p.c.length?`<div class="pk">Cod. ${esc(p.c.join(' · '))}</div>`:''}${p.pr?`<div class="pp">€ ${esc(p.pr)}<small> / ${esc(p.pu||'pz')} + IVA ${String(p.iva||0).replace('.',',')}%</small></div>`:''}<button class="add" data-add="${p.id}">+ Aggiungi</button></div></div>`;}
+function prodPic(p){return p&&!p.x&&!p.np?`<div class="spr" style="${spr(p.id)}"></div>`:`<div class="noph">${p&&p.np?'🥕':'📋'}</div>`;}
+function prodCard(p){return `<div class="card" data-p="${p.id}"><div class="ph${p.x||p.np?' sm':''}">${prodPic(p)}</div><div class="bd"><div class="ct">${esc(cap(p.cat))}</div><div class="nm">${esc(p.n)}</div>${p.s?`<div class="sz">${esc(p.s)}</div>`:''}${p.k?`<div class="pk">${esc(p.k)}</div>`:''}${p.c.length?`<div class="pk">Cod. ${esc(p.c.join(' · '))}</div>`:''}${p.lo?`<div class="pk" style="color:#9a6b00">${esc(p.lo)}</div>`:''}${p.pr?`<div class="pp">€ ${esc(p.pr)}<small> / ${esc(p.pu||'pz')} + IVA ${String(p.iva||0).replace('.',',')}%</small></div>`:''}<button class="add" data-add="${p.id}">+ Aggiungi</button></div></div>`;}
 
 function render(){
   const ts=toks(q),m=$('#main');let html='';
-  const cur=F.filter(f=>!f.cat&&!oldFl(f)),past=F.filter(f=>!f.cat&&oldFl(f));
+  const cur=F.filter(f=>!f.cat&&!oldFl(f)),past=[];
   const FMo=flMatches(ts,cur),FMp=flMatches(ts,past),FMc=flMatches(ts,CPG);FM=FMo.concat(FMp,FMc);
   const pc=P.filter(p=>!ts.length||match(p.h,ts));
   const catCount=ts.length?(P.length?pc.length:0)+FMc.length:(P.length?pc.length:CPG.length);
@@ -357,7 +358,7 @@ function render(){
     else empty=true;
   } else if(!P.length||grp==='pdf'){
     // Catalogo dal PDF: pagine sfogliabili e ricerca dentro le pagine
-    html+=`<div class="sec"><h2>📦 Catalogo</h2><small>${ts.length?FMc.length+' risultati':CPG.length+' pagine'}</small></div>`;
+    html+=`<div class="sec"><h2>📦 Catalogo</h2><small>${ts.length?FMc.length+' risultati':CPG.length+(CPG.some(f=>!f.cat)?' volantini e pagine':' pagine')}</small></div>`;
     if(!ts.length){ if(CPG.length) html+=`<div class="note">Apri una pagina e <b>tocca il prodotto</b> che ti interessa. I prezzi te li conferma l'Agente di Vendita.</div><div class="grid">${CPG.slice(0,limit).map(flThumb).join('')}</div>`; else empty=true; if(CPG.length>limit) html+=`<button class="more" data-more>Mostra altre pagine</button>`; }
     else if(FMc.length){ html+=`<div class="note">Tocca per aprire la pagina del catalogo, poi tocca il prodotto.</div><div class="grid">${FMc.slice(0,limit).map(x=>hitCard(x,FM.indexOf(x))).join('')}</div>`; if(FMc.length>limit) html+=`<button class="more" data-more>Mostra altri</button>`; }
     else empty=true;
@@ -369,7 +370,7 @@ function render(){
     }
     // Ricerca anche nelle pagine del catalogo PDF
     if(ts.length&&FMc.length){
-      html+=`<div class="sec"><h2>📄 Nelle pagine del catalogo</h2><small>${FMc.length}</small></div><div class="grid">${FMc.slice(0,24).map(x=>hitCard(x,FM.indexOf(x))).join('')}</div>`;
+      html+=`<div class="sec"><h2>📄 ${CPG.some(f=>!f.cat)?'Nei volantini scaduti e nelle pagine':'Nelle pagine del catalogo'}</h2><small>${FMc.length}</small></div><div class="grid">${FMc.slice(0,24).map(x=>hitCard(x,FM.indexOf(x))).join('')}</div>`;
     }
     if(!list.length&&!(ts.length&&FMc.length)) empty=true;
   }
