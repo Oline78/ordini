@@ -552,6 +552,16 @@ $('#vnext').onclick=()=>{if(vpage<NPG()){vpage++;showPage(curProd);}};
 
 /* ---------- foglio "aggiungi" ---------- */
 const UNITS=['pz','cartoni','kg','conf.'];
+/* Prodotti gelo: si ordinano solo a cartoni */
+const GELO_CATS=new Set(['CARNE GELO','PESCE GELO','VERDURE GELO','PASTICCERIA E GELATERIA']);
+const GELO_RX=/(^|[^a-zà-ù])(gelo|surgelat[a-z]*|congelat[a-z]*)([^a-zà-ù]|$)/i;
+function isGelo(ctx,name){
+  if(ctx.pid!=null){const p=P.find(z=>z.id===ctx.pid);if(p&&GELO_CATS.has(p.cat))return true;}
+  const txt=[name!=null?name:(ctx.name||'')];
+  if(ctx.fl!=null){const f=F.find(z=>z.id===ctx.fl);if(f&&f.w){const b=ctx.box?fixBox(f,ctx.box):null;
+    f.w.forEach(w=>{const cx=w[1]+w[3]/2,cy=w[2]+w[4]/2;if(cy<0.12||(b&&cx>b.l&&cx<b.l+b.cw&&cy>b.t&&cy<b.t+b.ch))txt.push(w[0]);});}}
+  return GELO_RX.test(txt.join(' '));
+}
 function openAdd(ctx){
   addCtx=ctx;
   $('#saname').value=ctx.name?cap(ctx.name):'';
@@ -566,13 +576,14 @@ function openAdd(ctx){
   const vchips=(ctx.variants&&ctx.variants.length)?`<div class="vars">${ctx.variants.map((v,i)=>`<button data-v="${i}">${esc(v)}</button>`).join('')}</div>`:'';
   $('#savar').innerHTML=ctx.fl!=null?`<div class="lab">Variante / gusto / formato (facoltativo)</div>${vchips}<input id="savtxt" placeholder="Es. Dolce, Fior di sale, 1 kg…" style="margin-top:6px">`:'';
   $('#savar').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const v=ctx.variants[+b.dataset.v];const cur=$('#savtxt').value===v;$('#savtxt').value=cur?'':v;$('#savar').querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',!cur&&x===b));});
-  $('#qv').value=1;setUnit(ctx.unit||'pz');
+  $('#qv').value=1;ctx.gelo=isGelo(ctx);setUnit(ctx.unit||'pz');
   $('#sa').classList.add('on');
   if(!ctx.name) setTimeout(()=>$('#saname').focus(),250);
 }
 function openAddProd(p){openAdd({name:p.n+(p.s?' '+p.s:''),src:'Catalogo',code:p.c[0]||'',pid:p.id,price:p.pr?`${p.pr}/${p.pu||'pz'}`:'',unit:/cartone|=|crt/i.test(p.k)?'cartoni':'pz'});}
 let unit='pz';
-function setUnit(u){unit=u;$('#units').innerHTML=UNITS.map(x=>`<button class="${x===u?'on':''}" data-u="${x}">${x}</button>`).join('');$('#units').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>setUnit(b.dataset.u));}
+function setUnit(u){const g=!!(addCtx&&addCtx.gelo);if(g)u='cartoni';unit=u;$('#units').innerHTML=(g?['cartoni']:UNITS).map(x=>`<button class="${x===u?'on':''}" data-u="${x}">${x}</button>`).join('')+(g?'<div class="small" style="width:100%">❄️ I prodotti gelo si ordinano solo a cartoni</div>':'');$('#units').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>setUnit(b.dataset.u));}
+$('#saname').addEventListener('input',()=>{if(!addCtx)return;const g=isGelo(addCtx,$('#saname').value);if(g!==!!addCtx.gelo){addCtx.gelo=g;setUnit(unit);}});
 $('#qm').onclick=()=>{$('#qv').value=Math.max(1,(parseInt($('#qv').value)||1)-1);};
 $('#qp').onclick=()=>{$('#qv').value=(parseInt($('#qv').value)||0)+1;};
 $('#sax').onclick=()=>{$('#sa').classList.remove('on');$('#dot').style.display='none';};
